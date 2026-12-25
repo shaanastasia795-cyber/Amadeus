@@ -108,7 +108,7 @@ function mechanisms(scene, gltf) {
 function character(scene,canvas,common,hair) {
   const atlas=new T.CanvasTexture(canvas);
   atlas.premultiplyAlpha=true;
-  const film={value:null}, weight={value:0};
+  const film={value:null}, weight={value:0}, toForehead={value:false};
   function videoFrame(display) {
     if (display.video !== (film.value?.image ?? null)) {
       film.value?.dispose();
@@ -120,11 +120,12 @@ function character(scene,canvas,common,hair) {
       }
     }
     weight.value=display.mix;
+    toForehead.value=display.transition.includes('E');
   }
   const actor=new T.Group();
   actor.position.set(AX,0,-AY);
   const plane=new T.Mesh(new T.PlaneGeometry(width,planeHeight),new T.ShaderMaterial({
-    uniforms:{...common,atlas:{value:atlas},key:{value:1},film,weight,hair:{value:hair}},
+    uniforms:{...common,atlas:{value:atlas},key:{value:1},film,weight,toForehead,hair:{value:hair}},
     transparent:true,depthTest:true,depthWrite:true,
     vertexShader:uvVertex,fragmentShader:`
       varying vec2 vUv;
@@ -132,6 +133,7 @@ function character(scene,canvas,common,hair) {
       uniform sampler2D film;
       uniform sampler2D hair;
       uniform float weight;
+      uniform bool toForehead;
       uniform vec3 lightMix;
       uniform float key;
       // Sample the portrait at its location on the full-height Cubism
@@ -163,12 +165,22 @@ function character(scene,canvas,common,hair) {
         float shirt=(1.-smoothstep(.177,.202,x))*smoothstep(.357,.37,q.y)
           *(1.-smoothstep(.58,.64,q.y))*smoothstep(.001,.014,c.b-c.g);
         float skin=smoothstep(.047,.095,c.r-c.g)*smoothstep(.021,.065,ink);
+          // Light fingers pass beyond the opaque head region. Their warm
+          // tint survives even where the luminance almost matches the paper.
+          if (toForehead && q.x>.53 && q.x<.86 && q.y<.42) {
+            float hand=smoothstep(.040,.060,c.r-c.b)*smoothstep(.012,.034,ink);
+            skin=max(skin,hand);
+          }
         alpha=max(alpha,max(solid,max(shirt,skin)));
         vec3 fg=clamp(c-paper*(1.-alpha),vec3(0.),vec3(alpha));
-        // Eyes, lips and phonemes remain live; the hands pass above the brows.
-        float eyes=length((vec2(x,q.y)-vec2(.05,.234))/vec2(.043,.020));
-        float lips=length((q-vec2(.495,.282))/vec2(.040,.021));
-        float keepFace=smoothstep(.68,1.17,min(eyes,lips));
+        // Keep the brows and cheek colour live along with gaze and speech.
+        // On forehead routes the filmed fingers must stay in front.
+        float keepFace=smoothstep(.84,1.15,length((q-vec2(.495,.244))/vec2(.100,.059)));
+        if(toForehead) {
+          float brow=.205+.018*smoothstep(.48,.57,q.x);
+          keepFace=max(keepFace,1.-smoothstep(brow-.008,brow+.008,q.y));
+          keepFace=max(keepFace,smoothstep(.568,.598,q.x));
+        }
         float fade=1.-smoothstep(.965,1.,q.y);
         return mix(live,vec4(fg,alpha),weight*fade*keepFace);
       }
@@ -358,7 +370,7 @@ export async function createScene(canvas, {walk=false,light='auto',progress=()=>
       art.key.value=Math.cos(art.actor.rotation.y);
       if(avatar.draw(now)) art.atlas.needsUpdate=true;
       art.videoFrame(avatar.display);
-      for (const key of ['pose','player','transition','lastVideo']) {
+      for (const key of ['pose','player','transition','lastVideo','face']) {
         if (canvas.dataset[key]!==avatar.display[key]) canvas.dataset[key]=avatar.display[key];
       }
       renderer.clear();

@@ -3,8 +3,19 @@ import {ease, letters, loadTransitions, motionNames} from './transitions.js';
 const ROOT = '/assets/standing/';
 const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
 const approach = (v, goal, dt, rate) => v + (goal - v) * (1 - Math.exp(-dt * rate));
-// The six Portrait presets articulate the eyes, brows and lip corners without
-// replacing the entire face. Speech and natural blinks retain separate controls.
+// Portraits supply live geometry. The matching hand-drawn layers are brief
+// accents, so that gaze, blinking and lip sync remain independently animated.
+const accents = {
+  // parameter, peak time, release start, end, peak opacity
+  smile:   ['ArtSmile',    .18,.42,.83,.68],
+  blush:   ['ArtBlush',    .28,.94,1.93,.86],
+  doubt:   ['ArtDoubt',    .16,.42,.96,.58],
+  angry:   ['ArtAngry',    .12,.59,1.21,.76],
+  startle: ['ArtStartle',  .09,.36,.76,.89],
+  wink:    ['ArtWink',     .14,.38,.63,1],
+  stars:   ['ArtStarEyes', .19,.71,1.16,1],
+  sweat:   ['ArtSweat',    .22,.81,1.45,1],
+};
 async function readPortraits(files) {
   const list = files.filter(x => x.Name.startsWith('Portrait'));
   return Object.fromEntries(await Promise.all(list.map(async ({Name, File}) => {
@@ -18,7 +29,7 @@ export function createFace(portraits) {
   for (const [name, params] of Object.entries(portraits)) {
     const values = {};
     for (const {Id, Value} of params) {
-      if (Id !== 'ParamMouthOpenY' && Id !== 'ParamJawOpen') values[Id.slice(5)] = Value;
+      values[Id.slice(5)] = Value;
     }
     targets[name.slice(8).toLowerCase()] = values;
   }
@@ -28,9 +39,14 @@ export function createFace(portraits) {
   targets.sad = {...rest, BrowLY:.18, BrowRY:.14, BrowLForm:.85, BrowRForm:.88,
     EyeLOpen:.73, EyeROpen:.72, EyeFocus:-.53, MouthForm:-.66, MouthWidth:-.18};
   targets.tears = targets.sad;
+  targets.wink = targets.smile;
+  targets.stars = {...targets.smile, EyeLOpen:1.09, EyeROpen:1.09, EyeLSmile:0,
+    EyeRSmile:0, EyeFocus:.77, BrowLY:.62, BrowRY:.56, MouthOpenY:.34};
+  targets.sweat = {...targets.doubt, EyeLOpen:.82, EyeROpen:.77, BrowRForm:.35};
   const current = {...rest};
   let name = 'neutral', amount = 0, elapsed = 0, tears = 0;
   let linger = 0, release = null;
+  let repeated = false;
   return {
     set(cue, natural=false) {
       if (!cue && natural && linger>0) {
@@ -41,6 +57,7 @@ export function createFace(portraits) {
       }
       release = null;
       linger = Number.isFinite(cue?.linger) ? clamp(cue.linger,0,6) : 0;
+      repeated = !!cue && cue.face===name && elapsed<1.6;
       name = cue && Object.hasOwn(targets, cue.face) ? cue.face : 'neutral';
       amount = Number.isFinite(cue?.strength) ? clamp(cue.strength) : 0;
       elapsed = 0;
@@ -48,13 +65,13 @@ export function createFace(portraits) {
       if (name !== 'tears') tears = 0;
       // Cross incompatible expressions via neutral, never carry a grin onto
       // the first syllable of a rebuke, even when there is no gap.
-      if (name !== 'smile' && current.MouthForm > 0) {
+      if (targets[name].MouthForm <= 0 && current.MouthForm > 0) {
         current.MouthForm = current.EyeLSmile = current.EyeRSmile = 0;
-      } else if (name === 'smile' && current.MouthForm < 0) {
+      } else if (targets[name].MouthForm > 0 && current.MouthForm < 0) {
         current.MouthForm = current.BrowLForm = current.BrowRForm = 0;
       }
     },
-    apply(pose, dt) {
+    apply(pose, dt, reading=false, reduced=false) {
       elapsed += dt;
       let carry = 1;
       if (release!==null) {
@@ -74,11 +91,24 @@ export function createFace(portraits) {
         const goal = rest[key] + ((target[key] ?? rest[key]) - rest[key]) * scale;
         const speed = name==='neutral' ? 8 : key==='CheekWarmth' ? 6 : key.startsWith('Brow') ? 17 : 13;
         current[key] = approach(current[key],goal,dt,speed);
+        if (key==='MouthOpenY' || key==='JawOpen') {
+          // Captions have no audio envelope. Use the drawn mouth briefly,
+          // without an artificial talking loop or overwriting spoken vowels.
+          if (reading) pose[key]=current[key]*(.24+.76*(1-ease((elapsed-.27)/.68)));
+          continue;
+        }
         if (key==='EyeLOpen' || key==='EyeROpen') pose[key] *= current[key];
         else pose[key] = current[key];
       }
       tears = approach(tears,name==='tears' && elapsed<2.2 ? amount : 0,dt,8);
       pose.ArtTears = tears;
+      for (const [param] of Object.values(accents)) pose[param]=0;
+      const accent=accents[name];
+      if (accent && !repeated && !reduced && release===null) {
+        const [param,attack,hold,end,peak]=accent;
+        const pulse=ease(elapsed/attack)*(1-ease((elapsed-hold)/(end-hold)));
+        pose[param]=pulse*peak*amount;
+      }
     },
   };
 }
@@ -149,6 +179,7 @@ export function makePerformance(motions, transitions, face) {
     setCue(cue, natural=false) {
       emotion = cue?.emotion ?? 'neutral';
       face.set(cue,natural);
+      display.face = cue?.face ?? 'neutral';
       if (cue) {
         requested=null;
         lineDuration=Number.isFinite(cue.seconds) ? cue.seconds : 0;
@@ -268,10 +299,12 @@ export function makePerformance(motions, transitions, face) {
       }
       const blink = clamp((glanceUntil - t) / .21);
       pose.EyeLOpen = pose.EyeROpen = 1 - (reduce.matches ? 0 : Math.min(1, blink * 1.9, (1 - blink) * 2.7));
-      face.apply(pose,dt);
+      face.apply(pose,dt,state==='reading',reduce.matches);
       mouth = approach(mouth, level, dt, level > mouth ? 38 : 24);
-      pose.MouthOpenY = mouth;
-      pose.JawOpen = mouth * .48;
+      if (state!=='reading') {
+        pose.MouthOpenY = mouth;
+        pose.JawOpen = mouth * .48;
+      }
       // Keep fingers on the forehead. Settle into the filmed camera pose
       // before changing layers; preserve lip sync even during a spoken reply.
       const contact = arm==='sigh' ? .78 : 0;

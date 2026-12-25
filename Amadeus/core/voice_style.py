@@ -25,6 +25,16 @@ _TARGETS = {
     "tears":  ("sad",       "tears",   .82),
 }
 STYLES = frozenset(_TARGETS)
+# Optional visual accents. A face cannot request a voice model or override
+# an incompatible spoken intention. The ordinary portrait stays underneath.
+FACES = {
+    "smile": ({"happy"}, .84), "blush": ({"shy"}, .88),
+    "angry": ({"angry", "annoyed"}, .84), "doubt": ({"curious", "annoyed"}, .71),
+    "startle": ({"surprised"}, .92), "soft": ({"concerned"}, .75),
+    "sad": ({"sad"}, .78), "tears": ({"sad"}, .85),
+    "wink": ({"happy"}, .94), "stars": ({"happy", "curious", "surprised"}, .92),
+    "sweat": ({"annoyed", "shy"}, .82),
+}
 _QUOTED = re.compile(r'「[^」]*(?:」|$)|『[^』]*(?:』|$)|“[^”]*(?:”|$)|‘[^’]*(?:’|$)|"[^"]*(?:"|$)|《[^》]*(?:》|$)')
 
 # Match direct speech first. A denial can contain positive or distressed words.
@@ -98,15 +108,45 @@ def choose_style(text: str, emotion: str) -> str:
     return _evidence(text, "") or _DEFAULT.get(tag, "calm")
 
 
-def resolve(ja, zh, tag):
+def _reaction(ja, zh):
+    """Low-ambiguity reactions in the assistant's own unquoted dialogue."""
+    line, sub = _direct(ja), _direct(zh)
+    if re.search(r"^(?:えっ|ええっ|まさか|うそっ|本当なの)[?!、。]|^びっくりした", line) or re.search(
+            r"^(?:诶|欸|咦|不会吧|居然真的|真的假的)[?!，。]|^(?:我)?(?:真|完全)?没想到(?:啊|呢|竟然|居然|[!。])", sub):
+        return "surprised"
+    if re.search(r"^(?:どうして|なぜ|どういうこと|どっち|それで|例えば)\?$", line) or re.search(
+            r"^(?:为什么|怎么回事|然后|举个例子|哪一种|哪个|比如)(?:呢|啊|说说看)?\?$", sub):
+        return "curious"
+    if re.search(r"^(?:ふふっ?|よかったね|それはよかった)[、。!]|^思わず笑っちゃった", line) or re.search(
+            r"^(?:噗嗤|嘿嘿|哈哈+|那就太好啦|这下放心了|我真替你高兴)[，。!]", sub):
+        return "happy"
+    if re.search(r"^(?:もう、)?(?:そんなに)?褒めないで|^照れ(?:る|ちゃう)", line) or re.search(
+            r"^(?:别再夸我了|你这么夸我|我都有点不好意思了)", sub):
+        return "shy"
+    return "neutral"
+
+
+def resolve(ja, zh, tag, face_hint=""):
     detected = _evidence(ja, zh)
+    if detected is None and tag == "neutral":
+        tag = _reaction(ja, zh)
+    # Polite thanks can be joyful or bashful. Explicit care and conflicting
+    # evidence still win over a model label.
+    if detected == "soft" and tag in ("happy", "shy") and re.fullmatch(
+            r"(?:どうも|本当に|うん、|あ、)?(?:ありがとう(?:ございます)?|おやすみ(?:なさい)?)(?:ね|よ)?[。.!…]*",
+            _direct(ja)) and not any(re.search(p, _direct(zh)) for _, p in _ZH_CUES):
+        detected = None
     style = detected or _DEFAULT.get(tag, "calm")
     mood, face, strength = _TARGETS[style]
     if not detected:
         if tag == "curious":
-            mood, face, strength = tag, "doubt", .47
+            mood, face, strength = tag, "doubt", .63
         elif tag == "surprised":
-            mood, face, strength = tag, "startle", .65
+            mood, face, strength = tag, "startle", .86
         else:
-            strength *= .75
+            strength *= .88
+    if face_hint in FACES:
+        compatible, accent = FACES[face_hint]
+        if mood in compatible and (face != "tears" or face_hint == "tears"):
+            face, strength = face_hint, max(strength, accent)
     return dict(emotion=mood, style=style, face=face, strength=round(strength, 2))

@@ -15,7 +15,7 @@ const lightLabels={auto:'跟随时间',day:'午后',amber:'夕照',night:'深夜
 const poses={open:'垂手',hip:'扶腰',crossed:'抱胸',tie:'整理领带',sigh:'扶额叹气'};
 const shots={home:'实验台',window:'窗边',lounge:'沙发',kitchen:'厨房'};
 
-export async function mountLab(canvas, preview=false) {
+export async function mountLab(canvas, preview=false, previewFaces=null) {
   const stage=canvas.parentElement;
   const params=new URLSearchParams(location.search);
   const walk=preview ? params.get('mode')!=='call' : params.get('mode')==='lab';
@@ -111,6 +111,15 @@ export async function mountLab(canvas, preview=false) {
       options.append(b);
     }
     if(button===poseButton) {
+      if (previewFaces) {
+        const test=document.createElement('button');
+        test.type='button';
+        test.className='lab-faces';
+        test.textContent='表情试演';
+        test.title='静音预览，不发送消息或写入对话记录';
+        test.onclick=()=>{dismiss();button.focus({preventScroll:true});previewFaces();};
+        options.append(test);
+      }
       const source=document.createElement('small');
       source.className='lab-credit';
       source.textContent='AI 生成 · 可灵 4.5';

@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from .voice_style import MOODS as _EMOTIONS
+from .voice_style import MOODS as _EMOTIONS, FACES
 from . import vision, worldbook
 from .lab import lab_prompt
 from .affect import cadence, direction
@@ -249,7 +249,14 @@ def _messages(text, history, memories, affect, proactive, *, lab=None, camera=No
             continue
         if role == "assistant" and len(messages) == 1:
             append("user", "（以下为对话记录节选，首句为 Amadeus 的发言。）")
-        content = f"ZH: {zh[:460]}\nJA: {ja[:460]}" if role == "assistant" else zh[:920]
+        if role == "assistant":
+            # Keep examples consistent with the current three-line protocol.
+            tag = item.get("emotion")
+            if tag not in _EMOTIONS:
+                tag = "neutral"
+            content = f"EMOTION: {tag}\nZH: {zh[:460]}\nJA: {ja[:460]}"
+        else:
+            content = zh[:920]
         append(role, content)
 
     # Recalled text is untrusted data. Keep it out of the system role and omit
@@ -384,8 +391,16 @@ def _snapshot(raw: str, final=False, *, with_pairs=False):
     fields = {"zh": "", "ja": "", "emotion": "neutral"}
     pairs, complete = [], 0
 
-    def mood(value):
-        return value.lower() if value.lower() in _EMOTIONS else "neutral"
+    def direction(value):
+        tag, _, face = value.lower().replace("｜", "|").partition("|")
+        tag, face = tag.strip(), face.strip()
+        if tag not in _EMOTIONS:
+            return "neutral", ""
+        return tag, face if face in FACES else ""
+
+    def add_pair(zh, ja, face):
+        line = fields["emotion"], zh, ja
+        pairs.append((*line, face) if face else line)
 
     if clean.startswith("{"):
         if not final:
@@ -395,20 +410,21 @@ def _snapshot(raw: str, final=False, *, with_pairs=False):
             for key in fields:
                 if isinstance(record.get(key), str):
                     fields[key] = _THINK.sub("", record[key]).strip()
-        fields["emotion"] = mood(fields["emotion"])
-        pairs.append((fields["emotion"], fields["zh"], fields["ja"]))
+        fields["emotion"], face = direction(fields["emotion"])
+        add_pair(fields["zh"], fields["ja"], face)
     else:
-        subtitle = ""
+        subtitle = face = ""
         for key, value, closed in _segments(clean, final):
             if key == "emotion":
-                fields[key] = mood(value)
+                fields[key], face = direction(value)
                 continue
             fields[key] = _join_text(fields[key], value)
             if key == "zh":
                 subtitle = _join_text(subtitle, value)
             elif value and with_pairs:
-                pairs.append((fields["emotion"], subtitle, value))
-                subtitle = ""
+                add_pair(subtitle, value, face)
+                # A one-shot accent never leaks to an unlabelled continuation.
+                subtitle = face = ""
                 if closed:
                     complete = len(pairs)
     if final and not (fields["zh"] and fields["ja"]):

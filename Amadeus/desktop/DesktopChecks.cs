@@ -34,6 +34,10 @@ internal static class DesktopChecks {
         if (capture) {
             await Task.Delay(440);
             await Capture(view, "PoseMid.png");
+              if (clip=="CE" && Environment.GetEnvironmentVariable("AMADEUS_CHECK_FACES")=="1") {
+                  await Task.Delay(210);
+                  await Capture(view, "HandAcrossFace.png");
+              }
         }
         await Until(view, "((d)=>d.pose==='" + clip[1] + "' && d.player==='live2d' && !d.transition" +
             " && d.lastVideo==='" + clip + "')(" + data + ")", "Live2D resumed after " + clip);
@@ -54,6 +58,21 @@ internal static class DesktopChecks {
         bool existing = await view.ExecuteScriptAsync("document.querySelector('#thread').innerText.includes('桌面测试')") == "true";
         if (!existing) await Capture(view, "Amadeus.png");
         await Until(view, "document.querySelector('#avatar').dataset.pose==='C'", "Initial crossed pose");
+        if (Environment.GetEnvironmentVariable("AMADEUS_CHECK_FACES") == "1") {
+            await view.ExecuteScriptAsync(
+                "window.beforeFaceTest=document.querySelector('#thread').innerText;" +
+                "document.querySelector('.lab-pose').click();document.querySelector('.lab-faces').click()");
+            foreach (string face in new [] {"doubt","startle","stars","sweat","blush","wink"}) {
+                await Until(view, "document.querySelector('#avatar').dataset.face==='" + face +
+                    "' && !document.querySelector('#captions').hidden", "Facial cue " + face);
+                await Task.Delay(face=="wink" ? 130 : 240);
+                await Capture(view,"Face-"+face+".png");
+            }
+            await Until(view, "document.querySelector('#captions').hidden && " +
+                "document.querySelector('#avatar').dataset.face==='neutral' && " +
+                "document.querySelector('#avatar').dataset.pose==='C' && !document.querySelector('#avatar').dataset.transition && " +
+                "window.beforeFaceTest===document.querySelector('#thread').innerText", "Preview settled without a message");
+        }
         await Pose(view, "CE", "扶额叹气", true);
         await Pose(view, "EA", "垂手", false);
         await Pose(view, "AC", "抱胸", false);

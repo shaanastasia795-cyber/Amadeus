@@ -156,6 +156,30 @@ async def index():
     return FileResponse(ROOT / "web/index.html")
 
 
+@app.get("/api/expression-preview")
+def expression_preview():
+    """Local sample, parsed and staged exactly like a finished model reply."""
+    sample = """EMOTION: curious | doubt
+ZH: 两组读数一样？
+JA: 両方とも同じ値？
+EMOTION: surprised | startle
+ZH: 等等，误差是零？
+JA: 待って、誤差がゼロ？
+EMOTION: curious | stars
+ZH: 这就有意思了。
+JA: それは面白いわね。
+EMOTION: annoyed | sweat
+ZH: ……你把同一份表发了两遍。
+JA: ……同じ表を二回送ったのね。
+EMOTION: shy | blush
+ZH: 我还真期待了一下。
+JA: ちょっと期待しちゃった。
+EMOTION: happy | wink
+ZH: 这次就替你保密吧。
+JA: 今回は内緒にしておくね。"""
+    return performance.plan(brain._snapshot(sample, final=True, with_pairs=True)["pairs"])
+
+
 @app.get("/api/health")
 async def health():
     return {"app": "amadeus-local"}
@@ -708,7 +732,7 @@ class Call:
                         return await skip("这次和之前的开场太相似，已跳过。")
                 else:
                     line = ("curious", topics.memory_opening(topic), "")
-                emotion, zh, ja = line
+                emotion, zh, ja = line[:3]
                 cues = performance.plan([line], affect)
                 if cues:
                     emotion = cues[-1]["emotion"]

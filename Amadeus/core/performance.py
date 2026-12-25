@@ -55,13 +55,14 @@ def express(target, affect):
 def plan(pairs, affect=None):
     """One cue per utterance. A worker length split inherits the whole line's intent."""
     cues = []
-    for tag, zh, ja in pairs:
+    for tag, zh, ja, *extra in pairs:
         japanese, chinese = sentences(ja), sentences(zh)
         aligned = len(chinese) == len(japanese)
         for i, sentence in enumerate(japanese):
             caption = chinese[i] if aligned else zh
             # Do not project the first Chinese sentence onto every Japanese sentence.
-            target = resolve(sentence, caption if aligned or len(japanese)==1 else "", tag)
+            hint = extra[0] if extra and i == 0 else ""
+            target = resolve(sentence, caption if aligned or len(japanese)==1 else "", tag, hint)
             target = express(target, affect or {})
             for start in range(0, len(sentence), 350):
                 cues.append(dict(zh=caption, ja=sentence[start:start+350], **target))

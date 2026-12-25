@@ -198,3 +198,37 @@ test('portrait blending preserves lips and blinks, clears incompatible expressio
   for(let i=0;i<90;i++)pose=frame();
   assert.ok(Math.abs(pose.MouthForm)<.001 && Math.abs(pose.BrowLForm)<.001);
 });
+test('all drawn accents are reachable and temporary, silent surprise has a mouth',async()=>{
+  const {createFace}=await import('../web/avatar.js');
+  const base=new URL('../../Kurisu_R16_1/Model/Standing/',import.meta.url);
+  const read=path=>JSON.parse(fs.readFileSync(new URL(path,base),'utf8'));
+  const list=read('Standing.model3.json').FileReferences.Expressions;
+  const actor=createFace(Object.fromEntries(list.filter(x=>x.Name.startsWith('Portrait')).map(x=>[x.Name,read(x.File).Parameters])));
+  function advance(n,reading=false,reduced=false) {
+    let pose;
+    for(let i=0;i<n;i++){
+      pose={EyeLOpen:1, EyeROpen:1, MouthOpenY:.39, JawOpen:.16};
+      actor.apply(pose,1/60,reading,reduced);
+    }
+    return pose;
+  }
+  for(const [face,param] of Object.entries({stars:'StarEyes',wink:'Wink',sweat:'Sweat',blush:'Blush',
+    doubt:'Doubt',smile:'Smile',tears:'Tears',angry:'Angry',startle:'Startle'})) {
+    actor.set({face,strength:.94});
+    const peak=advance(18);
+    assert.ok(peak['Art'+param]>.4,face);
+    if (face==='stars'||face==='wink')assert.ok(peak['Art'+param]>.68);
+    assert.equal(peak.MouthOpenY,.39);
+    assert.equal(peak.JawOpen,.16);
+    assert.ok(advance(200)['Art'+param]<.01,face);
+  }
+  actor.set({face:'startle',strength:.94});
+  const surprise=advance(16,true);
+  assert.ok(surprise.MouthOpenY>.5 && surprise.JawOpen>.45);
+  actor.set({face:'wink',strength:.94});
+  assert.equal(advance(17,false,true).ArtWink,0);
+  actor.set({face:'stars',strength:.94});
+  assert.ok(advance(19).ArtStarEyes>.68);
+  actor.set(null);
+  assert.equal(advance(1).ArtStarEyes,0);
+});

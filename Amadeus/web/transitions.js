@@ -34,7 +34,7 @@ export async function loadTransitions(enabled) {
     } catch (error) { console.warn('动作清单不可用，使用 Live2D 曲线',error); }
   }
   let job = null;
-  const display = {pose:'C', transition:'', player:'live2d', lastVideo:'', video:null, mix:0};
+  const display = {pose:'C', transition:'', player:'live2d', lastVideo:'', video:null, mix:0, face:'neutral'};
   function dispose() {
     if (!job) return;
     const {video, url, controller} = job;

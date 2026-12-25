@@ -19,6 +19,8 @@
 .lab-options .chosen{color:#ff9b9f;background:#ff989710}
 .lab-options button:hover{background:#ffffff15}
 .lab-options button:focus-visible{outline-offset:-2px}
+.lab-options:has(.lab-faces){max-height:min(65cqh,302px)}
+.lab-options button.lab-faces{color:#ffb2ae}
 .lab-options .lab-credit{margin:3px 8px 0;padding:5px 4px 2px;border-top:1px solid #ffffff20;color:#c2bdc5;font-size:11px;white-space:nowrap}
 .lab-info,.lab-error{position:absolute;z-index:3;left:50%;transform:translateX(-50%);pointer-events:none;text-align:center;white-space:nowrap;font-size:13px;border-radius:9px;padding:8px 15px;bottom:calc(9vh + 60px)}
 .lab-error{white-space:normal;width:max-content;max-width:90%}

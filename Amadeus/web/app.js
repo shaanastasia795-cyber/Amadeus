@@ -203,7 +203,7 @@ async function openMic() {
     const live=await audio.micStart(buf=>call?.pcm(buf));
     if(live) {
       mic=true;starting=false;status();
-      toast('正在连续识别中文。说话可打断回复，再点麦克风即可结束。');
+      toast('正在聆听。说话时显示临时字幕，停顿约一秒后复核并发送。');
     }
   } catch(e) {
     closeMic();
@@ -813,7 +813,8 @@ function apply(next) {
     add(line,'button','danger','取消提醒').onclick=async()=>apply(await api('reminders/'+r.id,'DELETE'));
   }
   if(!state.reminders.length)add(box,'p','hint','暂无待办事项。');
-  id('asr').textContent=state.asr?'本地 · 已就绪':'未安装';
+  id('asr').textContent=state.asr?'本地双遍识别 · 已就绪':'未安装';
+  id('asr').title=state.asr?'X-ASR 实时转写，SenseVoiceSmall 整句复核。音频仅在本机处理。':'';
   id('tts').textContent='RE:BOOT · v5dev · '+({ready:'已就绪',starting:'启动中',off:'按需加载',missing:'未找到环境'})[state.voice];
 }
 async function refresh(){apply(await api('state'));}
@@ -1003,7 +1004,21 @@ id('showJa').onchange=()=>{
   localStorage.setItem('ja',id('showJa').checked?'on':'off');
 };
 id('showJa').onchange();
-mountLab(id('avatar')).then(a=>{
+async function previewFaces() {
+  const busy=()=>pending||mic||starting||speaking||voiceStart||audio.busy()||audio.presenting();
+  if (busy()) return toast('请在对话或朗读结束后试演。');
+  const turn=liveTurn;
+  try {
+    const cues=await api('expression-preview');
+    if (busy() || turn!==liveTurn) return;
+    const demoUI={...ui,line(cue,natural) {
+      ui.line(cue,natural);
+      if (!cue) caption();
+    }};
+    audio.enqueue(cues,false,demoUI);
+  } catch (error) { toast(error.message); }
+}
+mountLab(id('avatar'),false,previewFaces).then(a=>{
   avatar=a;avatar.setCue(currentCue);id('loading').hidden=true;status();
 }).catch(e=>id('loading').textContent=e.message);
 audio.prepare().catch(e=>toast(e.message));
