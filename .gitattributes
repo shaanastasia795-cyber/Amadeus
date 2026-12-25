@@ -1,0 +1,3 @@
+# Preserve released source bytes, including embedded UI and third-party notices.
+* -text whitespace=cr-at-eol
+Amadeus/web/lab/three.min.js -diff
