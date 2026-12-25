@@ -38,6 +38,28 @@ class EdgeTests(IsolatedAsyncioTestCase):
             self.assertEqual(self.db.history(prompt=True), [])
             self.assertEqual([item["content"] for item in self.db.memory.list()], ['我叫松原'])
 
+    async def test_barge_in_waits_for_words_and_happens_only_once(self):
+        self.call.rec_generation = self.db.generation
+        frames = iter(["", "你", "你好", "你好啊"])
+        self.call.rec = SimpleNamespace(feed=lambda _: {"partial": next(frames), "final": "", "speech": True})
+        await self.call.pcm(bytes(1280))
+        self.assertEqual([e["event"] for e in self.events], ["asr"])
+        for _ in range(3):
+            await self.call.pcm(bytes(1280))
+        self.assertEqual(sum(e["event"] == "interrupted" for e in self.events), 1)
+        self.assertFalse(self.db.history())
+
+    async def test_manual_finish_drops_a_stale_utterance(self):
+        self.call.rec_generation = self.db.generation
+        def finish():
+            self.db.erase()
+            return "旧会话的语音"
+        self.call.rec = SimpleNamespace(finish=finish)
+        await self.call.receive({"op": "mic", "on": False})
+        self.assertFalse(self.db.history())
+        self.assertEqual([e["event"] for e in self.events], ["mic"])
+        self.assertFalse(self.events[-1]["on"])
+
     async def test_pending_audio_cannot_undo_clear(self):
         self.call.rec_generation = self.db.generation
 

@@ -10,6 +10,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 from importlib.metadata import distributions
 from pathlib import Path
@@ -139,8 +140,14 @@ def check(app: Path):
     """Try a relocated app with a Chinese path, separate storage and no dev PATH."""
     for sub in ("desktop", "core", "web", "models/asr/test_wavs"):
         (app / sub).mkdir(parents=True, exist_ok=True)
-    for rel in ("server.py", "desktop/engine.py", "core/worldbook.md", "models/asr/model.int8.onnx",
-                "models/asr/silero_vad.onnx", "models/asr/tokens.txt", "models/asr/test_wavs/0.wav"):
+    sys.path.insert(0, str(APP))
+    try:
+        from core.asr import FILES
+    finally:
+        sys.path.pop(0)
+    for rel in ("server.py", "desktop/engine.py", "core/worldbook.md", "models/asr/test_wavs/0.wav",
+                *("models/asr/" + name for name in FILES)):
+        (app / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(APP / rel, app / rel)
     for src in (APP / "core").iterdir():
         if src.suffix in {".py", ".txt"}:

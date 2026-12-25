@@ -39,6 +39,7 @@ FILES = ["lib/net462/Microsoft.Web.WebView2.Core.dll", "lib/net462/Microsoft.Web
 sys.path.insert(0, str(HERE))
 import prepare_ui
 import embedding_assets
+from core import asr
 
 
 def digest(file):
@@ -140,8 +141,13 @@ def content(python=PRIV):
     for source in (APP / "core").iterdir():
         if source.suffix in (".py", ".txt"):
             yield source, "Amadeus/core/" + source.name
-    for name in ("model.int8.onnx", "silero_vad.onnx", "tokens.txt"):
-        yield APP / "models/asr" / name, "Amadeus/models/asr/" + name
+    for name, (size, sha) in asr.FILES.items():
+        src = APP / "models/asr" / name
+        if src.stat().st_size != size or not asr.verified(src, sha):
+            raise ValueError(f"语音识别模型校验失败: {name}")
+        yield src, "Amadeus/models/asr/" + name
+    for name in ("X-ASR.txt", "SenseVoiceSmall.md", "NOTICE.md"):
+        yield HERE / "asr-licenses" / name, "Amadeus/models/asr/licenses/" + name
     yield from voice_files()
     yield PROJECT / "交付/preview/live2dcubismcore.min.js", "Display/assets/preview/live2dcubismcore.min.js"
     yield APP / "web/lab/assets/poster.png", "Display/assets/lab.png"
@@ -191,6 +197,7 @@ def pack(python=PRIV):
                     "Display/web/app.js", "Display/web/audio.js", "Display/web/transport.js", "Display/web/transitions.js",
                     "Amadeus/models/embedding/llama.dll", "Display/web/bridge.js","Display/web/lab/scene.js",
                     "Display/web/lab/assets/details.glb","Display/assets/standing/Standing.moc3"]
+        expected.extend("Amadeus/models/asr/" + relative for relative in asr.FILES)
         expected.extend("Display/assets/transitions/" + relative for relative in TRANSITION_FILES)
         if not set(expected).issubset(out.namelist()):
             raise RuntimeError("打包缺少必需资源")

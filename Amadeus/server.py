@@ -477,6 +477,7 @@ class Call:
         self.mic_views = False
         self.waiting_view = None
         self.last_asr = None
+        self.interrupted_by_speech = False
         self.last_active = time.monotonic()
         self.request_id = 0
         self.automatic = False
@@ -625,9 +626,14 @@ class Call:
             return
         if out["speech"]:
             self.last_active = time.monotonic()
-            if not self.last_asr or not self.last_asr["speech"]:
+            # VAD alone can fire on a cough or speaker echo. Wait for a lexical
+            # partial before interrupting playback, and interrupt only once per turn.
+            if out["partial"] and not self.interrupted_by_speech:
+                self.interrupted_by_speech = True
                 await self.cancel()
                 await self.send("interrupted")
+        else:
+            self.interrupted_by_speech = False
         self.last_asr = out
         await self.send("asr", **out)
         if out["final"]:
@@ -776,13 +782,16 @@ class Call:
                     if self.rec_generation != studio.generation:
                         return await self.reset_capture()
                     self.last_asr = None
+                    self.interrupted_by_speech = False
                     await self.send("mic", on=True)
                 except Exception:
                     await self.send("mic", on=False, detail="识别模型未就绪，请运行 scripts/setup_asr.py。")
             else:
                 captured = self.rec_generation
                 submit = self.rec and captured == studio.generation and not data.get("discard")
-                final = self.rec.finish() if submit else ""
+                final = await asyncio.to_thread(self.rec.finish) if submit else ""
+                if submit and captured != studio.generation:
+                    return await self.reset_capture()
                 self.rec = None
                 self.last_asr = None
                 await self.send("mic", on=False)
