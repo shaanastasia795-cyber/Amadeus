@@ -1,18 +1,18 @@
-# 从源码运行 Amadeus 1.0.0
+# 从源码运行 Amadeus 1.0.1
 
-以下命令面向 Windows x64 PowerShell，起始目录是含 `README.md` 和 `tools` 的仓库根目录。源码与大体积资源分开存放。需要获准使用的 1.0.0 桌面包以及独立取得的 Cubism Core。若没有相应授权或下载尚未开放，可以先阅读代码。
+以下命令面向 Windows x64 PowerShell，起始目录是含 `README.md` 和 `tools` 的仓库根目录。源码与大体积资源分开存放。需要获准使用的 1.0.1 桌面包以及独立取得的 Cubism Core。若没有相应授权或下载尚未开放，可以先阅读代码。
 
 ## 准备开发资源
 
-安装 CPython 3.12 x64 和 Node.js 20。开发环境使用支持硬链接的本地文件系统，例如 NTFS。恢复的资源约占 1.61 GiB，安装依赖和打包还需额外空间。
+安装 CPython 3.12 x64 和 Node.js 20。开发环境使用支持硬链接的本地文件系统，例如 NTFS。从其他版本升级时，请在干净的仓库副本中恢复，避免覆盖已有模型。恢复的资源约占 1.97 GiB，安装依赖和打包还需额外空间。
 
 ```powershell
-$exe = 'D:\Apps\Amadeus-v1.0.0-win-x64.exe'
+$exe = 'D:\Apps\Amadeus-v1.0.1-win-x64.exe'
 py -3.12 tools\restore_assets.py --check $exe
 py -3.12 tools\restore_assets.py $exe
 ```
 
-第一条 Python 命令只检查文件，第二条按清单恢复 154 个文件。脚本会校验指定版本 EXE 的 SHA-256 和内嵌包 CRC。已有相同文件会跳过，内容冲突时停止。此过程不运行 EXE，不需要反序列化权重。下载不同版本的 EXE 会导致校验失败。
+第一条 Python 命令只检查文件，第二条按清单恢复 158 个文件。脚本会校验指定版本 EXE 的 SHA-256 和内嵌包 CRC。已有相同文件会跳过，内容冲突时停止。此过程不运行 EXE，不需要反序列化权重。下载不同版本的 EXE 会导致校验失败。
 
 | 目标目录 | 内容 |
 | --- | --- |
@@ -21,13 +21,13 @@ py -3.12 tools\restore_assets.py $exe
 | `Amadeus/web/lab/assets/` | 实验室场景 |
 | `Amadeus/models/` | 语音识别、语音活动检测、向量检索库及权重 |
 
-这些目录名是 1.0.0 代码引用的资源路径。请保持原名。上述资源均已排除在 Git 提交范围外。
+这些目录名是 1.0.1 代码引用的资源路径。请保持原名。上述资源均已排除在 Git 提交范围外。
 
 从 [Live2D Cubism SDK for Web](https://www.live2d.com/zh-CHS/sdk/download/web/) 获取获准使用的兼容文件，保留其声明，放到 `交付/preview/live2dcubismcore.min.js`。恢复脚本不会提取或安装 Core。需要测试日语合成时，按 [运行说明](README.md) 配置 GPT-SoVITS，可用 `AMADEUS_GSV_HOME` 指向安装目录。
 
 ### 可选的 Blender 工程
 
-如需编辑实验室的灯光、模型或动画，另取 `Amadeus-v1.0.0-Blender.zip`。将其中的 `Amadeus/World/blender/` 放到仓库相同位置。八个运行场景文件已经由上面的脚本从 EXE 恢复。导出脚本和取景说明见 [场景与光照](Amadeus/World/README.md)。
+如需编辑实验室的灯光、模型或动画，另取 `Amadeus-v1.0.1-Blender.zip`。将其中的 `Amadeus/World/blender/` 放到仓库相同位置。八个运行场景文件已经由上面的脚本从 EXE 恢复。导出脚本和取景说明见 [场景与光照](Amadeus/World/README.md)。
 
 ## 安装与测试
 

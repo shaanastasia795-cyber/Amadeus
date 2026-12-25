@@ -16,9 +16,9 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Amadeus")]
 [assembly: AssemblyProduct("Amadeus")]
 [assembly: AssemblyDescription("Amadeus · 对话与记忆")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
-[assembly: AssemblyInformationalVersion("1.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]
+[assembly: AssemblyInformationalVersion("1.0.1")]
 
 internal static class Program {
     public const string Title = "Amadeus · 牧濑红莉栖";

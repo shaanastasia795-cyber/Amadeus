@@ -1,4 +1,4 @@
-"""从获准使用的 Amadeus 1.0.0（12 月 25 日版）恢复本地开发资源。
+"""从获准使用的 Amadeus v1.0.1 桌面包恢复本地开发资源。
 
 使用 Python 3.12。脚本采用 GPL-3.0-only。恢复的素材适用各自的许可，详见 ASSETS.md。
 本工具不运行 EXE，不联网，也不安装 Cubism Core 或 GPT-SoVITS。
@@ -16,7 +16,8 @@ from zipfile import BadZipFile, ZipFile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-EXE_SHA256 = "bb5d2f1a59746b244c80d23c2353357460539376d58ae4a722b703333d1daec6"
+EXE_SHA256 = "e29443834a370e4265d72c1683c6bc806a01609e8f3a5b73a8618b36d8ea90f5"
+PACKAGE_ENTRIES = 888
 
 
 def assets():
@@ -65,7 +66,12 @@ def assets():
     for name in "architecture.glb details.glb amber.jpg day.jpg night.jpg sky-amber.jpg sky-day.jpg".split():
         yield f"Display/{lab}/{name}", f"Amadeus/{lab}/{name}"
 
-    for name in "model.int8.onnx silero_vad.onnx tokens.txt".split():
+    # 与 Amadeus/core/asr.py 的运行时清单一致。许可随源码保存在 desktop/asr-licenses。
+    for name in (
+        "silero_vad.onnx",
+        "x-asr/encoder.int8.onnx", "x-asr/decoder.onnx", "x-asr/joiner.int8.onnx", "x-asr/tokens.txt",
+        "sensevoice/model.int8.onnx", "sensevoice/tokens.txt",
+    ):
         path = f"Amadeus/models/asr/{name}"
         yield path, path
     for name in """
@@ -110,7 +116,7 @@ def target(relative):
 
 def plan(package):
     entries = package.infolist()
-    if len(entries) != 881 or len({item.filename.casefold() for item in entries}) != 881:
+    if len(entries) != PACKAGE_ENTRIES or len({item.filename.casefold() for item in entries}) != len(entries):
         raise ValueError("内嵌资源数量不符或文件名重复")
     for item in entries:
         validate_name(item.filename)
@@ -168,13 +174,13 @@ def install(package, pending, required):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("exe", type=Path, help="12 月 25 日版 Amadeus.exe 路径")
+    parser.add_argument("exe", type=Path, help="Amadeus-v1.0.1-win-x64.exe 路径")
     parser.add_argument("--check", action="store_true", help="只校验 EXE、资源与目标路径，不写文件")
     args = parser.parse_args()
     try:
         with args.exe.open("rb") as source:
             if hashlib.file_digest(source, "sha256").hexdigest() != EXE_SHA256:
-                raise ValueError("EXE 的 SHA-256 不匹配，请使用指定的 1.0.0 版本")
+                raise ValueError("EXE 的 SHA-256 不匹配，请使用指定的 v1.0.1 版本")
             source.seek(0)
             with ZipFile(source) as package:
                 pending = plan(package)

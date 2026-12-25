@@ -1,6 +1,6 @@
-# 实验室场景与光照 · Amadeus 1.0.0
+# 实验室场景与光照 · Amadeus 1.0.1
 
-在 [v1.0.0 发布页](https://github.com/shaanastasia795-cyber/Amadeus/releases/tag/v1.0.0) 选择 `Amadeus-v1.0.0-Blender.zip`。只看桌面版时无需下载此包。在程序中选择「进入 Lab」，使用太阳或月亮按钮切换光照。
+在 [v1.0.1 发布页](https://github.com/shaanastasia795-cyber/Amadeus/releases/tag/v1.0.1) 选择 `Amadeus-v1.0.1-Blender.zip`。只看桌面版时无需下载此包。在程序中选择「进入 Lab」，使用太阳或月亮按钮切换光照。
 
 ## 在 Blender 中编辑
 

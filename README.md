@@ -4,22 +4,22 @@
 
 **Windows x64 桌面 AI 伴侣 · Live2D · 日语情绪语音 · 本地长期记忆 · 可漫游 3D 实验室**
 
-![Version](https://img.shields.io/badge/version-v1.0.0-1f6feb?style=flat-square)
+![Version](https://img.shields.io/badge/version-v1.0.1-1f6feb?style=flat-square)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078d4?style=flat-square)
 ![Python](https://img.shields.io/badge/Python-3.12-3776ab?style=flat-square)
 ![Frontend](https://img.shields.io/badge/UI-WebView2%20%C2%B7%20Live2D%20%C2%B7%20Three.js-4b5563?style=flat-square)
 ![License](https://img.shields.io/badge/code-GPL--3.0--only-2ea44f?style=flat-square)
 
-[下载 Release](https://github.com/shaanastasia795-cyber/Amadeus/releases/tag/v1.0.0) · [核心特性](#核心特性) · [快速上手](#快速上手) · [3D 实验室](#在未来道具研究所中漫游) · [日语语音配置](#启用日语语音合成gpt-sovits) · [从源码开发](BUILD.md) · [隐私与限制](#隐私和已知限制) · [源码许可](LICENSE) · [素材授权](ASSETS.md)
+[下载 Release](https://github.com/shaanastasia795-cyber/Amadeus/releases/tag/v1.0.1) · [核心特性](#核心特性) · [快速上手](#快速上手) · [3D 实验室](#在未来道具研究所中漫游) · [日语语音配置](#启用日语语音合成gpt-sovits) · [从源码开发](BUILD.md) · [隐私与限制](#隐私和已知限制) · [源码许可](LICENSE) · [素材授权](ASSETS.md)
 
 </div>
 
 > [!IMPORTANT]
-> **使用前请阅读**：自由对话需要自行配置兼容 OpenAI Chat Completions 协议的模型服务，实时日语语音合成需要另行安装兼容的 GPT-SoVITS v5dev 环境。当前 `1.0.0` 版本在请求遗忘个人信息后仍可能将相关记忆发给模型或残留于本地，建议先使用虚构资料体验，详见[隐私和已知限制](#隐私和已知限制)。
+> **使用前请阅读**：自由对话需要自行配置兼容 OpenAI Chat Completions 协议的模型服务，实时日语语音合成需要另行安装兼容的 GPT-SoVITS v5dev 环境。当前 `1.0.1` 版本在请求遗忘个人信息后仍可能将相关记忆发给模型或残留于本地，建议先使用虚构资料体验，详见[隐私和已知限制](#隐私和已知限制)。
 
 ## 项目简介
 
-**Amadeus 1.0.0** 是一款面向 Windows x64 的本地桌面 AI 伴侣程序。客户端采用原生 C# 与系统 WebView2 运行时，通过本地进程管道驱动内置 Python 引擎，开箱双击即用，无需手动安装 Python 或打开浏览器。
+**Amadeus 1.0.1** 是一款面向 Windows x64 的本地桌面 AI 伴侣程序。客户端采用原生 C# 与系统 WebView2 运行时，通过本地进程管道驱动内置 Python 引擎，开箱双击即用，无需手动安装 Python 或打开浏览器。
 
 你可以用文字或中文语音与具备 Live2D 表情和动作演绎的角色对话，搭配日语多情绪朗读、本地语义向量长期记忆、自主选题主动开场、按需摄像头视觉，以及一个可自由环顾与漫游的 3D 未来道具研究所。
 
@@ -30,9 +30,10 @@
 - **Live2D 情感演绎与动态姿势**
   - 内置角色 Live2D 模型（物理配置、5 张纹理、17 个表情、43 个动作），支持扶腰、抱胸、垂手、整理领带、扶额 5 种核心姿势间的 20 段平滑转场。
   - 逐句输出 `EMOTION / ZH / JA` 三段式响应，区分 9 类情绪标签（平静、好奇、开心、害羞、不悦、动怒、关心、低落、惊讶），结合短期心情衰减与长期关系状态（熟悉度、信任、温暖、烦躁）自然演进。
+  - 在情绪行补充表情指令，如 `happy | wink` 或 `curious | stars`。文字与朗读都按句播放表情，模型漏写标签时会根据明确语气补充反应。表情指令不进入字幕或朗读。
   - 内置 42 条独立世界书按语境动态检索，支持自定义交流偏好（回复长度、调侃程度、追问频率）及防重复检查。
 - **本地中文语音识别 + 日语情绪语音合成**
-  - **中文语音输入**：本地 CPU 运行 `sherpa-onnx` Zipformer Small 流式识别与 Silero VAD，停顿自动提交，开口可自然打断上一轮回复与播报；输入音频不写入磁盘。
+  - **中文语音输入** 使用本地 `sherpa-onnx` 运行 X-ASR 流式转写、SenseVoiceSmall 整句复核和 Silero VAD 人声检测。识别出文字后才打断上一轮播报，输入音频不写入磁盘。
   - **日语情绪朗读**：基于 RE:BOOT 定制方案，内置 5 份定制 GPT 权重与 10 种情绪独立参考音；支持逐句合成、整段连续播放、口型/表情/字幕同步，在语音合成环境可用时，可重播含日语文本的角色消息。按需启动，空闲约 10 分钟自动释放显存。
 - **本地语义长期记忆与主动对话**
   - 内置 `Qwen3-Embedding-0.6B`（Q8_0 量化）与 `llama.cpp` CPU 推理库，在本地 SQLite 中维护 1024 维语义向量，离线即可跨会话语义检索与本地摘要整理；也可按需开启「用对话 API 自动整理」。
@@ -56,11 +57,11 @@
 
 ### 2. 下载与校验
 
-1. 前往 [v1.0.0 发布页](https://github.com/shaanastasia795-cyber/Amadeus/releases/tag/v1.0.0)，在 **Assets** 中下载 `Amadeus-v1.0.0-win-x64.exe` 和 `SHA256SUMS.txt`（GitHub 自动生成的 Source code 压缩包仅供开发）。请同时阅读[素材使用说明](ASSETS.md)。
+1. 前往 [v1.0.1 发布页](https://github.com/shaanastasia795-cyber/Amadeus/releases/tag/v1.0.1)，在 **Assets** 中下载 `Amadeus-v1.0.1-win-x64.exe` 和 `SHA256SUMS.txt`（GitHub 自动生成的 Source code 压缩包仅供开发）。请同时阅读[素材使用说明](ASSETS.md)。
 2. 在下载目录打开 PowerShell 校验文件哈希，确认一致后再双击运行：
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\Amadeus-v1.0.0-win-x64.exe
+Get-FileHash -Algorithm SHA256 .\Amadeus-v1.0.1-win-x64.exe
 Get-Content .\SHA256SUMS.txt
 ```
 
@@ -79,6 +80,8 @@ Get-Content .\SHA256SUMS.txt
    - `AMADEUS_API_KEY`
 
 ### 4. 初次体验建议
+
+- 先点角色画面右上角的笑脸，选择 **表情试演**。六句静音对白会依次演示疑惑、惊讶、星星眼、冒汗、脸红和眨眼。试演无需 API，不写入聊天记录。实际聊天中表情随台词变化，效果也取决于模型对指令的遵循程度。
 
 - 点击界面播放按钮，即可试听内置约 3 秒的日语样音并检查口型（无需配置 API 或 GPT-SoVITS）。
 - 先发送一条不含个人信息的文字验证对话是否正常；使用语音输入时允许麦克风权限即可；仅在信任服务商且模型支持视觉输入时开启摄像头。
@@ -99,15 +102,15 @@ Get-Content .\SHA256SUMS.txt
 
 在 Lab 内可手动切换**午后、夕照、深夜**三种光照（默认 7–17 时午后、5–7 时与 17–19 时夕照、其余时段深夜）。
 
-如需编辑房间模型、灯光、材质或相机，可从同一发布页另行下载 `Amadeus-v1.0.0-Blender.zip`。包内含清理版 `Future_Gadget_Lab.blend`（5 个场景、3 套世界环境、41 张内嵌贴图）以及桌面版所用的 8 个运行场景文件。导出与烘焙命令见 [场景与光照说明](Amadeus/World/README.md)。
+如需编辑房间模型、灯光、材质或相机，可从同一发布页另行下载 `Amadeus-v1.0.1-Blender.zip`。包内含清理版 `Future_Gadget_Lab.blend`（5 个场景、3 套世界环境、41 张内嵌贴图）以及桌面版所用的 8 个运行场景文件。导出与烘焙命令见 [场景与光照说明](Amadeus/World/README.md)。
 
 ## 语音与内置资源一览
 
-| 模块 | 1.0.0 桌面包内已包含 | 需自行准备 |
+| 模块 | 1.0.1 桌面包内已包含 | 需自行准备 |
 | --- | --- | --- |
 | Live2D 与 3D 场景 | 角色模型、物理配置、5 张纹理、17 个表情、43 个动作、Cubism Core、20 段姿势转场、Lab 场景资源 | 运行 EXE 无需单独安装 Live2D SDK |
 | 日语语音合成 | 5 份定制 GPT 权重、10 种情绪独立参考录音与文本、情绪配置、1 段内置试听 | 兼容的 GPT-SoVITS v5dev 运行环境与基础模型 |
-| 中文识别与本地检索 | Zipformer Small 中文模型、Silero VAD、Qwen3-Embedding-0.6B（Q8_0）及 llama.cpp CPU 组件 | 语音输入需要麦克风 |
+| 中文识别与本地检索 | X-ASR、SenseVoiceSmall、Silero VAD、Qwen3-Embedding-0.6B（Q8_0）及 llama.cpp CPU 组件 | 语音输入需要麦克风 |
 | 自由对话与看图 | 桌面客户端、本地记忆系统与空间感知模块 | 兼容 Chat Completions 的对话/视觉模型 API |
 
 > **情绪权重分配说明**：10 种情绪均配有独立参考录音；其中**生气反驳、嘴硬傲娇、慌张害羞、低落悲伤**各配备一份专用 GPT 权重，**温柔关心、激动哽咽、轻快愉悦、无奈吐槽、认真严肃、平静理性**默认共用基础定制权重，程序会按台词自动触发回退权重。参考录音仅用于推理，界面内置试听为单独一段样音。
@@ -117,10 +120,10 @@ Get-Content .\SHA256SUMS.txt
 未安装 GPT-SoVITS 时，文字对话、Live2D、本地记忆、语音输入与 Lab 均可正常使用。如需开启实时日语语音朗读：
 
 1. 前往 [GPT-SoVITS 官方项目](https://github.com/RVC-Boss/GPT-SoVITS) 获取包含 **v5dev** 与日语前端的兼容整合环境（不同版本的目录结构与底模可能存在差异）。
-2. 将解压后的 `GPT-SoVITS` 目录放在与 `Amadeus-v1.0.0-win-x64.exe` 同级的位置，确保目录层级如下（避免多嵌套一层文件夹）：
+2. 将解压后的 `GPT-SoVITS` 目录放在与 `Amadeus-v1.0.1-win-x64.exe` 同级的位置，确保目录层级如下（避免多嵌套一层文件夹）：
 
 ```text
-Amadeus-v1.0.0-win-x64.exe
+Amadeus-v1.0.1-win-x64.exe
 GPT-SoVITS/
 ├─ runtime/python.exe
 ├─ tools/portable_runtime.py
@@ -135,7 +138,7 @@ GPT-SoVITS/
 
 ```powershell
 $env:AMADEUS_GSV_HOME = 'D:\Apps\GPT-SoVITS'
-.\Amadeus-v1.0.0-win-x64.exe
+.\Amadeus-v1.0.1-win-x64.exe
 ```
 
 4. **核验提示**：程序启动语音引擎时会校验 `s2Gv5dev.pth`，期望的 SHA-256 为：
@@ -160,7 +163,7 @@ $env:AMADEUS_GSV_HOME = 'D:\Apps\GPT-SoVITS'
 │  ├─ run.py         # 本地开发预览入口（默认 127.0.0.1:18790，支持 --lab）
 │  └─ server.py      # FastAPI / WebSocket 后端应用
 ├─ tools/
-│  └─ restore_assets.py  # 校验 1.0.0 桌面包并恢复开发资源，不执行 EXE
+│  └─ restore_assets.py  # 校验 1.0.1 桌面包并恢复开发资源，不执行 EXE
 ├─ BUILD.md          # 完整环境配置、资源恢复、测试与重新打包指南
 ├─ LICENSE           # GNU GPL 第 3 版全文
 ├─ ASSETS.md         # Live2D、语音与 Blender 素材授权
@@ -168,7 +171,7 @@ $env:AMADEUS_GSV_HOME = 'D:\Apps\GPT-SoVITS'
 └─ CONTRIBUTING.md   # Fork、PR 与问题反馈规范
 ```
 
-开发者环境需要 **CPython 3.12 (x64)**、**Node.js 20**、已获准使用的 `Amadeus-v1.0.0-win-x64.exe`（用于 `tools/restore_assets.py` 恢复 154 个运行资源）以及自行从 [Live2D 官网](https://www.live2d.com/zh-CHS/sdk/download/web/) 获取的 `live2dcubismcore.min.js`。完整命令请查阅 [安装与开发指南 (BUILD.md)](BUILD.md)。
+开发者环境需要 **CPython 3.12 (x64)**、**Node.js 20**、已获准使用的 `Amadeus-v1.0.1-win-x64.exe`（用于 `tools/restore_assets.py` 恢复 158 个运行资源）以及自行从 [Live2D 官网](https://www.live2d.com/zh-CHS/sdk/download/web/) 获取的 `live2dcubismcore.min.js`。完整命令请查阅 [安装与开发指南 (BUILD.md)](BUILD.md)。
 
 ## 本地数据与配置位置
 
