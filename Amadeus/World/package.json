@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bundle": "esbuild three.js --bundle --minify --format=esm --outfile=../web/lab/three.min.js"
+  },
+  "dependencies": {
+    "three": "0.180.0",
+    "esbuild": "0.25.10"
+  }
+}
