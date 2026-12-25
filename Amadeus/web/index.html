@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Amadeus · 牧濑红莉栖</title>
+<link rel="icon" href="/web/mark.svg">
+<link rel="stylesheet" href="/web/style.css">
+<link rel="stylesheet" href="/web/lab/lab.css">
+<script type="module" src="/web/app.js"></script>
+</head>
+<body>
+<main>
+<section id="stage" aria-label="通话画面">
+  <canvas id="avatar" aria-label="牧濑红莉栖 Live2D"></canvas>
+  <div id="loading">正在载入立绘…</div>
+  <header>
+    <div class="brand"><img src="/web/mark.svg" alt="">Amadeus</div>
+    <div class="online"><i></i><span id="link">连接中</span></div>
+  </header>
+  <div id="cameraPreview" hidden>
+    <video id="cameraVideo" aria-label="本机摄像头预览" muted playsinline disablepictureinpicture></video>
+    <span id="cameraStatus" role="status"></span>
+    <button id="cameraClose" title="关闭摄像头" aria-label="关闭摄像头" data-icon="close"></button>
+  </div>
+  <div class="lower">
+    <div id="captions" hidden><span id="sub"></span><small id="jp" lang="ja"></small></div>
+    <div class="rail">
+      <div class="identity"><strong>牧濑红莉栖</strong><span>Kurisu Makise</span></div>
+      <div class="tools">
+        <button id="mic" title="开启连续语音输入" aria-label="麦克风" aria-pressed="false" data-icon="micOff"></button>
+        <button id="camera" title="开启摄像头，发言时附图" aria-label="摄像头" aria-pressed="false" aria-controls="cameraPreview" data-icon="cameraOff"></button>
+        <button id="sound" title="启用日语语音回复" aria-label="日语语音" aria-pressed="false" data-icon="mute"></button>
+        <button id="stop" title="打断回复 (Esc)" aria-label="打断回复" data-icon="stop" hidden></button>
+      </div>
+      <button id="expand" data-icon="expand" aria-label="展开画面" title="展开画面"></button>
+    </div>
+  </div>
+</section>
+<aside>
+  <nav aria-label="工作区">
+    <button data-page="chat" class="active" aria-current="page"><span data-icon="chat"></span>对话</button>
+    <button data-page="memory"><span data-icon="book"></span>记忆</button>
+    <button data-page="plan" title="主动联系与定时提醒"><span data-icon="bell"></span>提醒<i id="pending" hidden></i></button>
+    <button data-page="settings" title="设置" aria-label="设置"><span data-icon="settings"></span></button>
+  </nav>
+  <section class="page" id="chat">
+    <div class="row chatline">
+      <button id="history"><span data-icon="clock"></span>会话记录</button>
+      <button id="startTopic" title="让红莉栖按当前选题方式开场一次，不改变自动联系设置" disabled><span data-icon="topic"></span>她来开场</button>
+      <button id="resume" hidden>继续这段对话</button>
+      <button id="new"><span data-icon="plus"></span>新对话</button>
+    </div>
+    <div id="archive" hidden></div>
+    <section id="scroll">
+      <button id="older" hidden>更早的消息</button>
+      <div id="intro" hidden>
+        <div class="sampletitle"><span>日语音色试听</span><small>RE:BOOT · v5dev</small></div>
+        <p>先把两份记录按顺序比较一下吧。</p>
+        <div lang="ja">まずは、二つの記録を順番に比べてみましょう。</div>
+        <button id="sample" aria-label="播放 RE:BOOT 日语样音"><b data-icon="play"></b><canvas id="wave" width="600" height="60"></canvas><time>0:03</time></button>
+      </div>
+      <div id="thread" role="log" aria-live="polite" aria-label="对话内容"></div>
+    </section>
+    <section class="compose">
+      <div id="interim" hidden></div>
+      <div id="offline" hidden><div><strong>对话模型尚未连接</strong><span>接入后可以聊 Lab。使用摄像头需支持图片输入。</span></div><button id="configure">连接 API</button></div>
+      <form id="composer"><textarea id="draft" aria-label="输入消息" maxlength="4000" rows="1" placeholder="和红莉栖说点什么…"></textarea><button id="send" type="submit" aria-label="发送" data-icon="send" disabled></button></form>
+    </section>
+  </section>
+  <section class="page content" id="memory" hidden>
+    <div class="row"><h1>长期记忆 <small id="count"></small></h1><button class="accent" id="addMemory">添加记忆</button></div>
+    <section class="memory-status" aria-label="本地检索与后台整理">
+      <div class="row"><strong id="indexState">正在检查本地检索模型…</strong><small id="indexed"></small></div>
+      <div id="memoryModel"></div>
+      <div class="row analysis-line">
+        <div role="status"><span id="analysis"></span><span id="waiting"></span></div>
+        <button id="consolidate" disabled title="在本机整理记忆，不调用对话 API">本地整理</button>
+      </div>
+    </section>
+    <div class="row memory-search" role="search">
+      <input id="search" type="search" placeholder="搜索记忆" aria-label="搜索记忆" maxlength="500" autocomplete="off">
+      <button id="semantic" aria-pressed="false" disabled title="按意思查找相关记忆">语义搜索</button>
+    </div>
+    <div class="memory-tabs" role="group" aria-label="记忆范围">
+      <button data-scope="active" aria-pressed="true">当前记忆</button>
+      <button data-scope="old" aria-pressed="false">旧记录</button>
+      <button data-scope="summaries" aria-pressed="false">记忆摘要</button>
+    </div>
+    <p class="hint" id="memoryHint" hidden></p>
+    <div id="records" aria-label="记忆列表"></div>
+    <div id="paging" class="row" hidden>
+      <button id="prevPage" type="button">上一页</button>
+      <small id="pageNumber" aria-live="polite"></small>
+      <button id="nextPage" type="button">下一页</button>
+    </div>
+    <button class="danger" id="clear" hidden>清空长期记忆</button>
+  </section>
+  <section class="page content" id="plan" hidden>
+    <div class="row"><h1>主动联系</h1><button id="jumpAlarm">定时提醒 <span data-icon="down"></span></button></div>
+    <section id="contactStatus" class="row" aria-label="当前联系状态">
+      <div role="status"><strong id="contactState"></strong><small id="contactDetail"></small></div>
+      <button type="button" id="snooze" hidden>暂停 1 小时</button>
+    </section>
+    <form id="behavior">
+      <label class="switch">空闲时让红莉栖主动联系我<input type="checkbox" name="proactive"></label>
+      <label class="switch">窗口在后台时也接收消息<input type="checkbox" name="background"></label>
+      <p class="hint" id="backgroundHint">仅在对话页空闲时发起。后台消息只在标签页提示，不自动朗读。</p>
+      <div class="duo">
+        <label>选题方式<select name="topic_mode" aria-describedby="topicHint"><option value="mixed">自主选题</option><option value="fresh">只用角色设定</option><option value="memory">只跟进记忆</option></select></label>
+        <label>每日上限（次）<input name="daily_limit" type="number" min="1" max="10" required></label>
+      </div>
+      <p class="hint" id="topicHint"></p>
+      <div class="duo"><label>空闲多久后（秒）<input name="idle" type="number" min="10" max="7200" required></label><label>最短间隔（分钟）<input name="cooldown" type="number" min="1" max="1440" required></label></div>
+      <div class="duo"><label>静默开始（时）<input name="quiet_from" type="number" min="0" max="23" required></label><label>静默结束（时）<input name="quiet_to" type="number" min="0" max="23" required></label></div>
+      <p class="hint">静默起止相同表示全天可联系。未回复时不会追问。接入模型后，自动联系和「她来开场」都可能产生 API 费用。</p>
+      <button class="accent">保存互动设置</button>
+    </form>
+    <h2 id="alarmHeading">定时提醒</h2>
+    <p class="hint">试着说“十分钟后提醒我休息”。提醒不受暂停或静默时段影响。提醒会在本页显示，离线期间错过的会在下次连接时补发。</p>
+    <form id="alarm">
+      <label>提醒事项<input required name="title" maxlength="160" placeholder="给实验记录做备份"></label>
+      <label>触发时间<input required name="due" type="datetime-local"></label>
+      <button class="accent">添加提醒</button>
+    </form>
+    <h2>待办事项</h2><div id="reminders"></div>
+  </section>
+  <section class="page content" id="settings" hidden>
+    <h1 class="row">设置 <small>Amadeus 1.0</small></h1>
+    <h2 class="row">交流偏好<button type="button" id="resetStyle">恢复默认</button></h2>
+    <div id="style"></div>
+    <p class="hint" id="styleStatus" role="status">下次回复时生效。临时要求和当下心情优先。</p>
+    <h2>对话模型</h2>
+    <p class="hint danger" id="configError" role="alert" hidden>未能读取 api.json，已离线启动。原文件仍在，重新保存接口会覆盖它。</p>
+    <p class="hint">兼容 Chat Completions。接入后，发送的文字、近期对话、情绪状态和相关记忆将交给所填服务。麦克风音频仅在本机处理。开启摄像头后，每次发言会附一张画面，请选择支持图片输入的模型。</p>
+    <form id="api">
+      <label>API 基址<input name="base" type="url" autocomplete="off" placeholder="https://…/v1"></label>
+      <label>模型名称<input name="model" placeholder="服务商提供的模型 ID" autocomplete="off"></label>
+      <label>API 密钥<input name="key" type="password" autocomplete="off" placeholder="本地服务可留空"></label>
+      <label class="switch" id="keep" hidden>保留已保存的密钥<input name="keep" type="checkbox"></label>
+      <p class="hint" id="apiNote">配置仅保存到本机 api.json，密钥为明文。保存时不会发送请求。</p>
+      <div class="row">
+        <button class="accent" id="saveApi">保存接口</button>
+        <button id="testApi" type="button" aria-describedby="testHint">测试连接</button>
+        <button id="detach" type="button">清除配置</button>
+      </div>
+      <p class="hint" id="testHint">测试只查询模型列表，不保存配置，也不发送聊天内容。</p>
+      <p class="hint" id="apiResult" role="status" hidden></p>
+    </form>
+    <h2>语音与字幕</h2>
+    <div class="line"><span>中文识别</span><small id="asr"></small></div>
+    <div class="line"><span>日语合成</span><small id="tts"></small></div>
+    <p class="hint">开启语音后，先按每句情绪合成整条回复，再连续播放。点消息旁的「重播」可重新听这一条，不会再次提问。</p>
+    <label class="switch">同时显示日语原文<input type="checkbox" id="showJa"></label>
+    <button id="audition">试听 RE:BOOT 日语样音</button>
+    <h2>记忆与隐私</h2>
+    <label class="switch">使用长期记忆<input type="checkbox" id="use_memory"></label>
+    <label class="switch">跨天接续话题<input type="checkbox" id="continuity" aria-describedby="continuityNote"></label>
+    <p class="hint" id="continuityNote">默认关闭。超过 24 小时再发言时，最多附上这段对话近 30 天内的两轮中文节选。仅发给当前模型，需开启长期记忆。主动开场不附带这些节选。</p>
+    <label class="switch">从我的发言中自动提取记忆<input type="checkbox" id="auto_memory"></label>
+    <label class="switch">用对话 API 自动整理<input type="checkbox" id="reflect" disabled aria-describedby="reflectNote reflectHelp"></label>
+    <p class="hint" id="reflectNote">默认关闭。后台会将开启后的新对话发给已配置的 API 分析，并附上相关的已有记忆，用于合并和纠错。这可能产生额外的 API 费用。</p>
+    <p class="hint" id="reflectHelp" hidden></p>
+    <p class="hint">新对话会重新开始短期上下文。删除或修改记忆后，旧对话仍能查看，但不会再传给模型。</p>
+    <button class="danger" id="reset">清除全部对话、记忆、提醒及互动状态</button>
+  </section>
+</aside>
+</main>
+<dialog id="editor">
+  <form id="edit">
+    <div class="row"><h1 id="editTitle">添加记忆</h1><button data-icon="close" aria-label="关闭" type="button" id="close"></button></div>
+    <label>内容<textarea name="content" maxlength="500" rows="4" required></textarea></label>
+    <div class="duo"><label>分类<select name="kind"></select></label><label>重要程度<select name="importance"><option value="1">1 · 很低</option><option value="2">2 · 较低</option><option value="3">3 · 普通</option><option value="4">4 · 重要</option><option value="5">5 · 很重要</option></select></label></div>
+    <dl id="memoryMeta" hidden></dl>
+    <p class="hint" id="source"></p><div class="row"><button type="button" class="danger" id="remove">删除</button><button class="accent">保存记忆</button></div>
+    <output></output>
+  </form>
+</dialog>
+<dialog id="cameraConsent" aria-labelledby="cameraTitle" aria-describedby="cameraUse cameraTarget cameraPrivacy">
+  <h1 id="cameraTitle">开启摄像头？</h1>
+  <p id="cameraUse">你每发一条消息，下方模型就会收到一帧摄像头画面。语音识别后自动发送的消息也会附图。</p>
+  <div id="cameraTarget"><strong id="cameraModel"></strong><span id="cameraHost"></span></div>
+  <p class="hint" id="cameraPrivacy">请确认模型支持图片输入。Amadeus 不保存图片，聊天记录可能包含画面描述。服务商可能留存图片并计费。切到后台会关闭摄像头。</p>
+  <div class="row">
+    <button id="cameraCancel" autofocus>取消</button>
+    <button id="cameraStart" class="accent">开启并随消息附图</button>
+  </div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>
